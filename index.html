@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClosetFlow — Digital Wardrobe &amp; Outfit Builder</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Subtle checkerboard backdrop to showcase transparent clothing cutouts */
+    .white-bg {
+      background-color: #ffffff;
+      
+    }
+
+    /* Hide scrollbar cleanly on horizontal pill bars */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth modal pop-in animation */
+    @keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-modal-in {
+      animation: modalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== TOP NAVIGATION HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <!-- Minimal hanger SVG -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6a2 2 0 10-2-2m2 2v2l7.5 5.6A1.5 1.5 0 0118.6 16H5.4a1.5 1.5 0 01-.9-2.4L12 8z" />
+          </svg>
+        </div>
+        <span class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">ClosetFlow</span>
+      </div>
+
+      <!-- Desktop Tab Switcher -->
+      <nav class="hidden sm:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80" aria-label="Main navigation">
+        <button
+          type="button"
+          data-tab="wardrobe"
+          class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer bg-white text-indigo-700 shadow-xs"
+        >
+          Wardrobe
+        </button>
+        <button
+          type="button"
+          data-tab="builder"
+          class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer text-slate-600 hover:text-slate-900"
+        >
+          Outfit Builder
+        </button>
+      </nav>
+
+      <!-- + Add Item Button -->
+      <button
+        id="openAddModalBtn"
+        type="button"
+        class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-semibold px-3.5 sm:px-4 py-2 rounded-xl shadow-sm transition cursor-pointer shrink-0"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>Add Item</span>
+      </button>
+    </div>
+
+    <!-- Mobile Tab Switcher -->
+    <div class="sm:hidden border-t border-slate-100 px-4 py-2 bg-white">
+      <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl" role="tablist">
+        <button
+          type="button"
+          data-tab="wardrobe"
+          class="tab-btn py-1.5 rounded-lg text-sm font-medium transition cursor-pointer bg-white text-indigo-700 shadow-xs"
+        >
+          Wardrobe
+        </button>
+        <button
+          type="button"
+          data-tab="builder"
+          class="tab-btn py-1.5 rounded-lg text-sm font-medium transition cursor-pointer text-slate-600 hover:text-slate-900"
+        >
+          Outfit Builder
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== WARDROBE TAB ==================== -->
+    <section id="wardrobeTab" class="space-y-6">
+      <!-- Quick Stats Strip -->
+      <div class="grid grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+          <p class="text-xs font-medium text-slate-500">Total Items</p>
+          <p id="statTotal" class="text-2xl font-bold text-slate-900 mt-0.5">0</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+          <p class="text-xs font-medium text-emerald-600">Available</p>
+          <p id="statAvailable" class="text-2xl font-bold text-emerald-700 mt-0.5">0</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+          <p class="text-xs font-medium text-amber-600">In Laundry</p>
+          <p id="statLaundry" class="text-2xl font-bold text-amber-700 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- Filters Bar -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <!-- Category Filter Pills -->
+        <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Clothing categories">
+          <!-- Injected by JS -->
+        </div>
+
+        <!-- Status Filter Toggle -->
+        <div class="inline-flex items-center bg-white border border-slate-200 p-1 rounded-xl shadow-xs self-start md:self-auto shrink-0" role="group" aria-label="Filter by status">
+          <button type="button" data-status="All" class="status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-900 text-white">All</button>
+          <button type="button" data-status="Available" class="status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">Available</button>
+          <button type="button" data-status="In Laundry" class="status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">In Laundry</button>
+        </div>
+      </div>
+
+      <!-- Wardrobe Cards Grid -->
+      <div id="wardrobeGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
+        <!-- Cards rendered dynamically -->
+      </div>
+
+      <!-- Empty Wardrobe State -->
+      <div id="wardrobeEmpty" class="hidden text-center py-16 px-4 bg-white border border-dashed border-slate-300 rounded-3xl">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m6 4.125h4.5M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+          </svg>
+        </div>
+        <h3 class="text-base font-semibold text-slate-900">No clothing items match</h3>
+        <p class="text-sm text-slate-500 mt-1">Try another filter or click <strong>+ Add Item</strong> to photograph a new piece.</p>
+      </div>
+    </section>
+
+    <!-- ==================== OUTFIT BUILDER TAB ==================== -->
+    <section id="builderTab" class="hidden space-y-8">
+      <!-- Flat-Lay Outfit Canvas Card -->
+      <div class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-xs space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Outfit Builder</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Tap any slot to pick an available item. Picking a Dress clears Shirts &amp; Pants automatically.</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 self-start bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-1.5 rounded-full border border-indigo-100">
+            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+            Available items only
+          </span>
+        </div>
+
+        <!-- 5 Flat-Lay Outfit Slots -->
+        <div id="outfitSlotsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+          <!-- Slots injected dynamically -->
+        </div>
+
+        <!-- Controls: Name Input + Save / Clear / Shuffle -->
+        <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3 pt-4 border-t border-slate-100">
+          <input
+            id="outfitNameInput"
+            type="text"
+            placeholder="Name this outfit (e.g., Smart Casual Friday)"
+            class="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+          />
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="shuffleOutfitBtn"
+              type="button"
+              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+              </svg>
+              Shuffle
+            </button>
+            <button
+              id="clearOutfitBtn"
+              type="button"
+              class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer"
+            >
+              Clear
+            </button>
+            <button
+              id="saveOutfitBtn"
+              type="button"
+              class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition cursor-pointer"
+            >
+              Save Outfit
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved Outfits Section -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-slate-900">Saved Outfits</h3>
+          <span id="savedOutfitsCount" class="text-xs font-semibold text-slate-500 bg-slate-200/70 px-2.5 py-1 rounded-full">0 saved</span>
+        </div>
+
+        <div id="savedOutfitsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <!-- Saved outfit cards injected dynamically -->
+        </div>
+
+        <div id="outfitsEmpty" class="hidden text-center py-12 px-4 bg-white border border-dashed border-slate-300 rounded-3xl">
+          <p class="text-sm font-medium text-slate-700">No saved outfits yet</p>
+          <p class="text-xs text-slate-500 mt-1">Select items above or click <strong>Shuffle</strong> to build your first look.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-slate-200 bg-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>ClosetFlow — Stored locally &amp; privately in your browser using IndexedDB (v2).</p>
+      <p>Works offline &amp; on mobile cameras.</p>
+    </div>
+  </footer>
+
+  <!-- ==================== ADD ITEM / CAMERA MODAL ==================== -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="animate-modal-in bg-white w-full sm:max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 id="addModalTitle" class="text-lg font-bold text-slate-900">Add Clothing Item</h2>
+          <p class="text-xs text-slate-500">Take a photo or upload to automatically remove the background</p>
+        </div>
+        <button id="closeAddModalBtn" type="button" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Form Body -->
+      <form id="addItemForm" class="overflow-y-auto p-5 space-y-5">
+        <!-- Camera / Upload Input -->
+        <div class="space-y-3">
+          <label class="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-sm font-semibold cursor-pointer transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+            </svg>
+            <span>Take Photo or Upload Image</span>
+            <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+          </label>
+
+          <!-- Live Canvas Preview -->
+          <div class="relative checkerboard-bg border border-slate-200 rounded-2xl overflow-hidden aspect-[4/3] flex items-center justify-center">
+            <canvas id="previewCanvas" class="max-w-full max-h-full object-contain hidden"></canvas>
+            <div id="canvasPlaceholder" class="text-center p-6">
+              <svg class="w-10 h-10 mx-auto text-slate-400 mb-2" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+              </svg>
+              <p class="text-xs text-slate-500">Top-left pixel color is sampled to remove the background automatically.</p>
+            </div>
+          </div>
+
+          <!-- Tolerance Slider & Reset Button -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <label for="toleranceSlider" class="font-semibold text-slate-700">Background Removal Tolerance</label>
+              <span id="toleranceValue" class="font-mono font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">35</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <input id="toleranceSlider" type="range" min="5" max="100" value="35" class="flex-1 accent-indigo-600 cursor-pointer" />
+              <button
+                id="resetImageBtn"
+                type="button"
+                disabled
+                class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+              >
+                Reset Image
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Item Details -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label for="itemNameInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Item Name *</label>
+            <input
+              id="itemNameInput"
+              type="text"
+              required
+              placeholder="e.g., White Linen Shirt"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label for="itemCategoryInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Category</label>
+            <select id="itemCategoryInput" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer">
+              <option value="Shirts">Shirts</option>
+              <option value="Pants">Pants</option>
+              <option value="Dresses">Dresses</option>
+              <option value="Accessories">Accessories</option>
+              <option value="Shoes">Shoes</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="itemStatusInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Initial Status</label>
+            <select id="itemStatusInput" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer">
+              <option value="Available">Available</option>
+              <option value="In Laundry">In Laundry</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Inline Error Box (never uses alert) -->
+        <p id="formError" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></p>
+
+        <!-- Modal Buttons -->
+        <div class="flex items-center gap-3 pt-1">
+          <button id="cancelAddBtn" type="button" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">Cancel</button>
+          <button type="submit" class="flex-[1.5] py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Save to Wardrobe</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== SLOT PICKER MODAL ==================== -->
+  <div id="slotPickerModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="slotPickerTitle">
+    <div class="animate-modal-in bg-white w-full sm:max-w-lg max-h-[85vh] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="slotPickerTitle" class="text-lg font-bold text-slate-900">Select Item</h3>
+          <p class="text-xs text-slate-500">Showing available items only</p>
+        </div>
+        <button id="closeSlotPickerBtn" type="button" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition cursor-pointer" aria-label="Close picker">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto">
+        <div id="slotPickerGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <!-- Available items injected dynamically -->
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end">
+        <button id="clearSingleSlotBtn" type="button" class="text-xs font-semibold text-slate-600 hover:text-red-600 px-3 py-1.5 rounded-lg hover:bg-red-50 transition cursor-pointer">
+          Clear this slot
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
+    <div id="toastMsg" class="bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    /**
+     * ClosetFlow — Digital Wardrobe Tracker & Outfit Builder
+     * Database: IndexedDB `ClosetFlowDB` (version 2)
+     * Stores:
+     *   - `items`   (keyPath: 'id')
+     *   - `outfits` (keyPath: 'id')
+     */
+
+    const DB_NAME = 'ClosetFlowDB';
+    const DB_VERSION = 2;
+    const ITEMS_STORE = 'items';
+    const OUTFITS_STORE = 'outfits';
+
+    const CATEGORIES = ['Shirts', 'Pants', 'Dresses', 'Accessories', 'Shoes'];
+    const FILTER_CATEGORIES = ['All', ...CATEGORIES];
+
+    // App State
+    let db = null;
+    let allItems = [];
+    let allOutfits = [];
+    let activeTab = 'wardrobe';
+    let activeCategory = 'All';
+    let activeStatus = 'All';
+    let activePickerCategory = null;
+
+    // Currently selected items in Outfit Builder
+    let currentOutfit = {
+      Shirts: null,
+      Pants: null,
+      Dresses: null,
+      Accessories: null,
+      Shoes: null,
+    };
+
+    // Camera / Canvas state
+    let originalImageObj = null;
+    let isImageLoaded = false;
+
+    // DOM Elements
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const wardrobeTab = document.getElementById('wardrobeTab');
+    const builderTab = document.getElementById('builderTab');
+    const categoryPills = document.getElementById('categoryPills');
+    const statusFilterBtns = document.querySelectorAll('.status-filter-btn');
+    const wardrobeGrid = document.getElementById('wardrobeGrid');
+    const wardrobeEmpty = document.getElementById('wardrobeEmpty');
+    const statTotal = document.getElementById('statTotal');
+    const statAvailable = document.getElementById('statAvailable');
+    const statLaundry = document.getElementById('statLaundry');
+
+    // Outfit Builder DOM
+    const outfitSlotsGrid = document.getElementById('outfitSlotsGrid');
+    const outfitNameInput = document.getElementById('outfitNameInput');
+    const shuffleOutfitBtn = document.getElementById('shuffleOutfitBtn');
+    const clearOutfitBtn = document.getElementById('clearOutfitBtn');
+    const saveOutfitBtn = document.getElementById('saveOutfitBtn');
+    const savedOutfitsGrid = document.getElementById('savedOutfitsGrid');
+    const savedOutfitsCount = document.getElementById('savedOutfitsCount');
+    const outfitsEmpty = document.getElementById('outfitsEmpty');
+
+    // Add Item Modal DOM
+    const addModal = document.getElementById('addModal');
+    const openAddModalBtn = document.getElementById('openAddModalBtn');
+    const closeAddModalBtn = document.getElementById('closeAddModalBtn');
+    const cancelAddBtn = document.getElementById('cancelAddBtn');
+    const addItemForm = document.getElementById('addItemForm');
+    const photoInput = document.getElementById('photoInput');
+    const previewCanvas = document.getElementById('previewCanvas');
+    const canvasPlaceholder = document.getElementById('canvasPlaceholder');
+    const toleranceSlider = document.getElementById('toleranceSlider');
+    const toleranceValue = document.getElementById('toleranceValue');
+    const resetImageBtn = document.getElementById('resetImageBtn');
+    const itemNameInput = document.getElementById('itemNameInput');
+    const itemCategoryInput = document.getElementById('itemCategoryInput');
+    const itemStatusInput = document.getElementById('itemStatusInput');
+    const formError = document.getElementById('formError');
+
+    // Slot Picker Modal DOM
+    const slotPickerModal = document.getElementById('slotPickerModal');
+    const slotPickerTitle = document.getElementById('slotPickerTitle');
+    const slotPickerGrid = document.getElementById('slotPickerGrid');
+    const closeSlotPickerBtn = document.getElementById('closeSlotPickerBtn');
+    const clearSingleSlotBtn = document.getElementById('clearSingleSlotBtn');
+
+    /* -------------------- INDEXED DB SETUP -------------------- */
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onupgradeneeded = (event) => {
+          const database = event.target.result;
+          if (!database.objectStoreNames.contains(ITEMS_STORE)) {
+            database.createObjectStore(ITEMS_STORE, { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains(OUTFITS_STORE)) {
+            database.createObjectStore(OUTFITS_STORE, { keyPath: 'id' });
+          }
+        };
+
+        request.onsuccess = (event) => resolve(event.target.result);
+        request.onerror = (event) => reject(event.target.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbPut(storeName, record) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).put(record);
+        req.onsuccess = () => resolve(record);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbDelete(storeName, id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    /* -------------------- STARTER SVG ITEMS -------------------- */
+
+    function svgDataUrl(svg) {
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.trim());
+    }
+
+    function getStarterItems() {
+      const now = Date.now();
+      return [
+        {
+          id: 'starter-shirt',
+          name: 'White Linen Shirt',
+          category: 'Shirts',
+          status: 'Available',
+          createdAt: now - 5000,
+          image: svgDataUrl(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
+              <path d="M78 36 L98 26 L110 44 L122 26 L142 36 L184 68 L166 104 L148 92 L148 188 L72 188 L72 92 L54 104 L36 68 Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M98 26 L110 44 L88 54 Z M122 26 L110 44 L132 54 Z" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2.5" stroke-linejoin="round"/>
+              <line x1="110" y1="44" x2="110" y2="188" stroke="#CBD5E1" stroke-width="2"/>
+              <circle cx="110" cy="76" r="2.8" fill="#64748B"/>
+              <circle cx="110" cy="104" r="2.8" fill="#64748B"/>
+              <circle cx="110" cy="132" r="2.8" fill="#64748B"/>
+              <circle cx="110" cy="160" r="2.8" fill="#64748B"/>
+            </svg>
+          `),
+        },
+        {
+          id: 'starter-pants',
+          name: 'Black Tailored Pants',
+          category: 'Pants',
+          status: 'Available',
+          createdAt: now - 4000,
+          image: svgDataUrl(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
+              <path d="M72 30 H148 L162 192 H122 L110 92 L98 192 H58 Z" fill="#1E293B" stroke="#0F172A" stroke-width="4" stroke-linejoin="round"/>
+              <line x1="72" y1="48" x2="148" y2="48" stroke="#475569" stroke-width="3"/>
+              <line x1="110" y1="30" x2="110" y2="68" stroke="#475569" stroke-width="2.5"/>
+              <path d="M84 48 L80 82 M136 48 L140 82" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          `),
+        },
+        {
+          id: 'starter-dress',
+          name: 'Summer Floral Dress',
+          category: 'Dresses',
+          status: 'Available',
+          createdAt: now - 3000,
+          image: svgDataUrl(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
+              <path d="M88 34 L110 52 L132 34 L140 82 L172 190 Q110 204 48 190 L80 82 Z" fill="#6366F1" stroke="#3730A3" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M80 84 Q110 94 140 84" fill="none" stroke="#C7D2FE" stroke-width="3"/>
+              <circle cx="94" cy="126" r="6" fill="#FDE68A"/>
+              <circle cx="132" cy="142" r="7" fill="#FBCFE8"/>
+              <circle cx="80" cy="164" r="5.5" fill="#FBCFE8"/>
+              <circle cx="116" cy="168" r="6" fill="#FDE68A"/>
+              <circle cx="114" cy="112" r="5" fill="#E0E7FF"/>
+            </svg>
+          `),
+        },
+        {
+          id: 'starter-accessories',
+          name: 'Gold Hoop Earrings',
+          category: 'Accessories',
+          status: 'Available',
+          createdAt: now - 2000,
+          image: svgDataUrl(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
+              <circle cx="76" cy="116" r="34" fill="none" stroke="#D97706" stroke-width="11"/>
+              <circle cx="76" cy="116" r="34" fill="none" stroke="#FBBF24" stroke-width="5"/>
+              <rect x="71" y="75" width="10" height="12" rx="3" fill="#B45309"/>
+              <circle cx="144" cy="116" r="34" fill="none" stroke="#D97706" stroke-width="11"/>
+              <circle cx="144" cy="116" r="34" fill="none" stroke="#FBBF24" stroke-width="5"/>
+              <rect x="139" y="75" width="10" height="12" rx="3" fill="#B45309"/>
+            </svg>
+          `),
+        },
+        {
+          id: 'starter-shoes',
+          name: 'White Sneakers',
+          category: 'Shoes',
+          status: 'Available',
+          createdAt: now - 1000,
+          image: svgDataUrl(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
+              <path d="M28 136 Q34 98 68 96 L96 74 Q122 104 168 112 Q194 118 192 142 H28 Z" fill="#FFFFFF" stroke="#64748B" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M28 136 H192 V154 Q192 162 182 162 H38 Q28 162 28 154 Z" fill="#E2E8F0" stroke="#64748B" stroke-width="3.5" stroke-linejoin="round"/>
+              <line x1="100" y1="88" x2="116" y2="100" stroke="#64748B" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="114" y1="98" x2="130" y2="108" stroke="#64748B" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M62 124 L98 112 L106 126" fill="none" stroke="#6366F1" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          `),
+        },
+      ];
+    }
+
+    /* -------------------- UTILITIES -------------------- */
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toastMsg');
+      msgEl.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /* -------------------- TAB NAVIGATION -------------------- */
+
+    function switchTab(tab) {
+      activeTab = tab;
+      tabBtns.forEach((btn) => {
+        const isCurrent = btn.dataset.tab === tab;
+        if (isCurrent) {
+          btn.classList.add('bg-white', 'text-indigo-700', 'shadow-xs');
+          btn.classList.remove('text-slate-600');
+        } else {
+          btn.classList.remove('bg-white', 'text-indigo-700', 'shadow-xs');
+          btn.classList.add('text-slate-600');
+        }
+      });
+
+      if (tab === 'wardrobe') {
+        wardrobeTab.classList.remove('hidden');
+        builderTab.classList.add('hidden');
+      } else {
+        wardrobeTab.classList.add('hidden');
+        builderTab.classList.remove('hidden');
+        renderOutfitSlots();
+        renderSavedOutfits();
+      }
+    }
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    /* -------------------- WARDROBE RENDERING -------------------- */
+
+    function renderStats() {
+      const total = allItems.length;
+      const available = allItems.filter((i) => i.status === 'Available').length;
+      const laundry = allItems.filter((i) => i.status === 'In Laundry').length;
+      statTotal.textContent = total;
+      statAvailable.textContent = available;
+      statLaundry.textContent = laundry;
+    }
+
+    function renderCategoryPills() {
+      categoryPills.innerHTML = FILTER_CATEGORIES.map((cat) => {
+        const isActive = activeCategory === cat;
+        const count = cat === 'All'
+          ? allItems.length
+          : allItems.filter((i) => i.category === cat).length;
+
+        return `
+          <button
+            type="button"
+            data-cat="${cat}"
+            class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold border transition cursor-pointer ${
+              isActive
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+            }"
+          >
+            <span>${cat}</span>
+            <span class="text-[11px] px-1.5 py-0.5 rounded-full ${
+              isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+            }">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      categoryPills.querySelectorAll('button[data-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.cat;
+          renderCategoryPills();
+          renderWardrobeGrid();
+        });
+      });
+    }
+
+    function renderWardrobeGrid() {
+      renderStats();
+      const filtered = allItems
+        .filter((i) => activeCategory === 'All' || i.category === activeCategory)
+        .filter((i) => activeStatus === 'All' || i.status === activeStatus)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      if (filtered.length === 0) {
+        wardrobeGrid.innerHTML = '';
+        wardrobeEmpty.classList.remove('hidden');
+        return;
+      }
+
+      wardrobeEmpty.classList.add('hidden');
+      wardrobeGrid.innerHTML = filtered.map((item) => {
+        const isAvailable = item.status === 'Available';
+        return `
+          <article class="group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition flex flex-col">
+            <!-- Transparent Cutout Backdrop -->
+            <div class="relative aspect-square checkerboard-bg p-3 flex items-center justify-center overflow-hidden">
+              <img
+                src="${item.image}"
+                alt="${escapeHtml(item.name)}"
+                class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                loading="lazy"
+              />
+              <!-- Category Badge -->
+              <span class="absolute top-2.5 left-2.5 bg-white/95 backdrop-blur-xs border border-slate-200 text-slate-700 text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
+                ${escapeHtml(item.category)}
+              </span>
+              <!-- Delete Button -->
+              <button
+                type="button"
+                data-action="delete-item"
+                data-id="${item.id}"
+                title="Delete item"
+                aria-label="Delete ${escapeHtml(item.name)}"
+                class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/95 hover:bg-red-50 hover:text-red-600 border border-slate-200 text-slate-400 flex items-center justify-center transition cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Card Body -->
+            <div class="p-3.5 flex-1 flex flex-col gap-2.5">
+              <div class="space-y-1">
+                <h3 class="text-sm font-semibold text-slate-900 leading-snug line-clamp-1">${escapeHtml(item.name)}</h3>
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                  isAvailable
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-amber-50 text-amber-700 border border-amber-200'
+                }">
+                  <span class="w-1.5 h-1.5 rounded-full ${isAvailable ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+                  ${escapeHtml(item.status)}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                data-action="toggle-status"
+                data-id="${item.id}"
+                class="mt-auto w-full text-xs font-semibold py-2 px-3 rounded-xl border transition cursor-pointer ${
+                  isAvailable
+                    ? 'bg-slate-50 hover:bg-amber-50 text-slate-700 hover:text-amber-800 border-slate-200 hover:border-amber-200'
+                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                }"
+              >
+                ${isAvailable ? 'Mark In Laundry' : 'Mark Available'}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Status filter toggle buttons
+    statusFilterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeStatus = btn.dataset.status;
+        statusFilterBtns.forEach((b) => {
+          const isActive = b.dataset.status === activeStatus;
+          b.classList.toggle('bg-slate-900', isActive);
+          b.classList.toggle('text-white', isActive);
+          b.classList.toggle('text-slate-600', !isActive);
+        });
+        renderWardrobeGrid();
+      });
+    });
+
+    // Wardrobe card actions (toggle status / delete)
+    wardrobeGrid.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+
+      if (action === 'toggle-status') {
+        const item = allItems.find((i) => i.id === id);
+        if (!item) return;
+        item.status = item.status === 'Available' ? 'In Laundry' : 'Available';
+        await dbPut(ITEMS_STORE, item);
+
+        // If marked In Laundry, remove from current outfit slots
+        if (item.status === 'In Laundry' && currentOutfit[item.category]?.id === id) {
+          currentOutfit[item.category] = null;
+        }
+
+        renderWardrobeGrid();
+        showToast(`${item.name} → ${item.status}`);
+      }
+
+      if (action === 'delete-item') {
+        const item = allItems.find((i) => i.id === id);
+        if (!item) return;
+        await dbDelete(ITEMS_STORE, id);
+        allItems = allItems.filter((i) => i.id !== id);
+
+        // Clear from active outfit if selected
+        if (currentOutfit[item.category]?.id === id) {
+          currentOutfit[item.category] = null;
+        }
+
+        renderCategoryPills();
+        renderWardrobeGrid();
+        renderSavedOutfits();
+        showToast(`Deleted "${item.name}"`);
+      }
+    });
+
+    /* -------------------- CAMERA & BACKGROUND REMOVAL -------------------- */
+
+    function drawOriginalToCanvas() {
+      if (!originalImageObj) return;
+      const maxDim = 640;
+      const scale = Math.min(1, maxDim / Math.max(originalImageObj.width, originalImageObj.height));
+      previewCanvas.width = Math.round(originalImageObj.width * scale);
+      previewCanvas.height = Math.round(originalImageObj.height * scale);
+
+      const ctx = previewCanvas.getContext('2d', { willReadFrequently: true });
+      ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+      ctx.drawImage(originalImageObj, 0, 0, previewCanvas.width, previewCanvas.height);
+
+      previewCanvas.classList.remove('hidden');
+      canvasPlaceholder.classList.add('hidden');
+      resetImageBtn.disabled = false;
+      isImageLoaded = true;
+    }
+
+    /**
+     * Client-side automatic background removal:
+     * Samples the top-left pixel color (R, G, B) and makes similar pixels transparent.
+     */
+    function applyBackgroundRemoval(tolerance) {
+      if (!originalImageObj) return;
+      drawOriginalToCanvas();
+
+      const ctx = previewCanvas.getContext('2d', { willReadFrequently: true });
+      const imageData = ctx.getImageData(0, 0, previewCanvas.width, previewCanvas.height);
+      const data = imageData.data;
+
+      // Sample top-left pixel
+      const bgR = data[0];
+      const bgG = data[1];
+      const bgB = data[2];
+      const maxDistSq = tolerance * tolerance * 3;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const dr = data[i] - bgR;
+        const dg = data[i + 1] - bgG;
+        const db = data[i + 2] - bgB;
+        if (dr * dr + dg * dg + db * db <= maxDistSq) {
+          data[i + 3] = 0;
+        }
+      }
+
+      ctx.putImageData(imageData, 0, 0);
+    }
+
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const img = new Image();
+        img.onload = () => {
+          originalImageObj = img;
+          formError.classList.add('hidden');
+          applyBackgroundRemoval(Number(toleranceSlider.value));
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    toleranceSlider.addEventListener('input', () => {
+      toleranceValue.textContent = toleranceSlider.value;
+      if (originalImageObj) {
+        applyBackgroundRemoval(Number(toleranceSlider.value));
+      }
+    });
+
+    resetImageBtn.addEventListener('click', () => {
+      if (!originalImageObj) return;
+      drawOriginalToCanvas();
+      showToast('Image reset to original');
+    });
+
+    /* -------------------- ADD ITEM MODAL -------------------- */
+
+    function openAddModal() {
+      addModal.classList.remove('hidden');
+      addModal.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeAddModal() {
+      addModal.classList.add('hidden');
+      addModal.classList.remove('flex');
+      document.body.classList.remove('overflow-hidden');
+      addItemForm.reset();
+      originalImageObj = null;
+      isImageLoaded = false;
+      previewCanvas.classList.add('hidden');
+      canvasPlaceholder.classList.remove('hidden');
+      resetImageBtn.disabled = true;
+      toleranceSlider.value = '35';
+      toleranceValue.textContent = '35';
+      formError.classList.add('hidden');
+    }
+
+    openAddModalBtn.addEventListener('click', openAddModal);
+    closeAddModalBtn.addEventListener('click', closeAddModal);
+    cancelAddBtn.addEventListener('click', closeAddModal);
+    addModal.addEventListener('click', (e) => {
+      if (e.target === addModal) closeAddModal();
+    });
+
+    addItemForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isImageLoaded || !originalImageObj) {
+        formError.textContent = 'Please take a photo or upload an image first.';
+        formError.classList.remove('hidden');
+        return;
+      }
+
+      const name = itemNameInput.value.trim();
+      if (!name) {
+        formError.textContent = 'Please enter a name for this clothing item.';
+        formError.classList.remove('hidden');
+        return;
+      }
+
+      const newItem = {
+        id: 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        name,
+        category: itemCategoryInput.value,
+        status: itemStatusInput.value,
+        createdAt: Date.now(),
+        image: previewCanvas.toDataURL('image/png'),
+      };
+
+      await dbPut(ITEMS_STORE, newItem);
+      allItems.push(newItem);
+      renderCategoryPills();
+      renderWardrobeGrid();
+      closeAddModal();
+      showToast(`Added "${newItem.name}" to your wardrobe`);
+    });
+
+    /* -------------------- OUTFIT BUILDER LOGIC -------------------- */
+
+    function renderOutfitSlots() {
+      outfitSlotsGrid.innerHTML = CATEGORIES.map((cat) => {
+        const selected = currentOutfit[cat];
+        if (selected) {
+          return `
+            <button
+              type="button"
+              data-slot="${cat}"
+              class="group relative bg-white border-2 border-indigo-200 hover:border-indigo-500 rounded-2xl p-3 flex flex-col items-center justify-between aspect-[4/5] transition shadow-xs cursor-pointer text-left"
+            >
+              <span class="self-start text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">
+                ${cat}
+              </span>
+              <div class="flex-1 w-full checkerboard-bg rounded-xl my-2 p-2 flex items-center justify-center overflow-hidden">
+                <img src="${selected.image}" alt="${escapeHtml(selected.name)}" class="w-full h-full object-contain group-hover:scale-105 transition-transform" />
+              </div>
+              <span class="w-full text-xs font-semibold text-slate-900 truncate text-center">${escapeHtml(selected.name)}</span>
+            </button>
+          `;
+        }
+
+        return `
+          <button
+            type="button"
+            data-slot="${cat}"
+            class="group border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50 hover:bg-indigo-50/40 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 aspect-[4/5] transition cursor-pointer"
+          >
+            <span class="w-10 h-10 rounded-full bg-white border border-slate-200 group-hover:border-indigo-300 text-slate-400 group-hover:text-indigo-600 flex items-center justify-center transition shadow-xs">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+            </span>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-600 group-hover:text-indigo-700">${cat}</span>
+            <span class="text-[11px] text-slate-400">Tap to pick</span>
+          </button>
+        `;
+      }).join('');
+
+      outfitSlotsGrid.querySelectorAll('button[data-slot]').forEach((btn) => {
+        btn.addEventListener('click', () => openSlotPicker(btn.dataset.slot));
+      });
+    }
+
+    function openSlotPicker(category) {
+      activePickerCategory = category;
+      slotPickerTitle.textContent = `Pick ${category}`;
+
+      const availableItems = allItems.filter(
+        (i) => i.category === category && i.status === 'Available'
+      );
+
+      if (availableItems.length === 0) {
+        slotPickerGrid.innerHTML = `
+          <div class="col-span-full text-center py-8 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+            <p class="text-sm font-medium text-slate-700">No available ${category.toLowerCase()}</p>
+            <p class="text-xs text-slate-500 mt-1">Mark an item as Available or add a new one.</p>
+          </div>
+        `;
+      } else {
+        slotPickerGrid.innerHTML = availableItems.map((item) => {
+          const isSelected = currentOutfit[category]?.id === item.id;
+          return `
+            <button
+              type="button"
+              data-pick-id="${item.id}"
+              class="flex flex-col items-center p-2.5 rounded-2xl border transition cursor-pointer ${
+                isSelected
+                  ? 'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-500/20'
+                  : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50'
+              }"
+            >
+              <div class="w-full aspect-square checkerboard-bg rounded-xl p-2 mb-2 flex items-center justify-center overflow-hidden">
+                <img src="${item.image}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain" />
+              </div>
+              <span class="text-xs font-semibold text-slate-800 line-clamp-1 w-full text-center">${escapeHtml(item.name)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      slotPickerModal.classList.remove('hidden');
+      slotPickerModal.classList.add('flex');
+    }
+
+    function closeSlotPicker() {
+      slotPickerModal.classList.add('hidden');
+      slotPickerModal.classList.remove('flex');
+      activePickerCategory = null;
+    }
+
+    // Smart conflict rule when selecting an item
+    slotPickerGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-pick-id]');
+      if (!btn || !activePickerCategory) return;
+
+      const item = allItems.find((i) => i.id === btn.dataset.pickId);
+      if (!item) return;
+
+      currentOutfit[activePickerCategory] = item;
+
+      if (activePickerCategory === 'Dresses') {
+        currentOutfit.Shirts = null;
+        currentOutfit.Pants = null;
+      } else if (activePickerCategory === 'Shirts' || activePickerCategory === 'Pants') {
+        currentOutfit.Dresses = null;
+      }
+
+      renderOutfitSlots();
+      closeSlotPicker();
+    });
+
+    closeSlotPickerBtn.addEventListener('click', closeSlotPicker);
+    slotPickerModal.addEventListener('click', (e) => {
+      if (e.target === slotPickerModal) closeSlotPicker();
+    });
+
+    clearSingleSlotBtn.addEventListener('click', () => {
+      if (activePickerCategory) {
+        currentOutfit[activePickerCategory] = null;
+        renderOutfitSlots();
+      }
+      closeSlotPicker();
+    });
+
+    function clearOutfit() {
+      CATEGORIES.forEach((cat) => {
+        currentOutfit[cat] = null;
+      });
+      renderOutfitSlots();
+    }
+
+    clearOutfitBtn.addEventListener('click', () => {
+      clearOutfit();
+      showToast('Outfit slots cleared');
+    });
+
+    // Randomly builds a valid outfit (Dress combo OR Shirt+Pants combo)
+    shuffleOutfitBtn.addEventListener('click', () => {
+      clearOutfit();
+      const getPool = (cat) => allItems.filter((i) => i.category === cat && i.status === 'Available');
+      const pickRandom = (arr) => (arr.length ? arr[Math.floor(Math.random() * arr.length)] : null);
+
+      const dressPool = getPool('Dresses');
+      const shirtPool = getPool('Shirts');
+      const pantsPool = getPool('Pants');
+      const canUseDress = dressPool.length > 0;
+      const canUseSeparates = shirtPool.length > 0 || pantsPool.length > 0;
+
+      const chooseDress = canUseDress && (!canUseSeparates || Math.random() < 0.5);
+
+      if (chooseDress) {
+        currentOutfit.Dresses = pickRandom(dressPool);
+      } else {
+        currentOutfit.Shirts = pickRandom(shirtPool);
+        currentOutfit.Pants = pickRandom(pantsPool);
+      }
+
+      currentOutfit.Accessories = pickRandom(getPool('Accessories'));
+      currentOutfit.Shoes = pickRandom(getPool('Shoes'));
+
+      renderOutfitSlots();
+      showToast('Shuffled a fresh look!');
+    });
+
+    saveOutfitBtn.addEventListener('click', async () => {
+      const itemIds = {};
+      let selectedCount = 0;
+
+      CATEGORIES.forEach((cat) => {
+        if (currentOutfit[cat]) {
+          itemIds[cat] = currentOutfit[cat].id;
+          selectedCount++;
+        } else {
+          itemIds[cat] = null;
+        }
+      });
+
+      if (selectedCount === 0) {
+        showToast('Select at least one item to save an outfit.');
+        return;
+      }
+
+      const name = outfitNameInput.value.trim() || `Outfit #${allOutfits.length + 1}`;
+      const outfitRecord = {
+        id: 'outfit-' + Date.now(),
+        name,
+        createdAt: Date.now(),
+        items: itemIds,
+      };
+
+      await dbPut(OUTFITS_STORE, outfitRecord);
+      allOutfits.push(outfitRecord);
+      outfitNameInput.value = '';
+      renderSavedOutfits();
+      showToast(`Saved "${name}"`);
+    });
+
+    function renderSavedOutfits() {
+      savedOutfitsCount.textContent = `${allOutfits.length} saved`;
+      if (allOutfits.length === 0) {
+        savedOutfitsGrid.innerHTML = '';
+        outfitsEmpty.classList.remove('hidden');
+        return;
+      }
+
+      outfitsEmpty.classList.add('hidden');
+      const sorted = [...allOutfits].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      savedOutfitsGrid.innerHTML = sorted.map((outfit) => {
+        const thumbnails = CATEGORIES
+          .map((cat) => outfit.items?.[cat])
+          .filter(Boolean)
+          .map((id) => allItems.find((i) => i.id === id))
+          .filter(Boolean)
+          .map((item) => `
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl checkerboard-bg border border-slate-200 p-1 flex items-center justify-center shrink-0" title="${escapeHtml(item.name)}">
+              <img src="${item.image}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain" />
+            </div>
+          `).join('');
+
+        return `
+          <article class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(outfit.name)}</h4>
+              <button
+                type="button"
+                data-outfit-action="delete"
+                data-id="${outfit.id}"
+                class="text-xs text-slate-400 hover:text-red-600 transition cursor-pointer shrink-0"
+                title="Delete outfit"
+              >
+                Delete
+              </button>
+            </div>
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+              ${thumbnails || '<span class="text-xs text-slate-400 italic">Items removed from wardrobe</span>'}
+            </div>
+            <button
+              type="button"
+              data-outfit-action="load"
+              data-id="${outfit.id}"
+              class="mt-auto w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-semibold transition cursor-pointer"
+            >
+              Load into Builder
+            </button>
+          </article>
+        `;
+      }).join('');
+    }
+
+    savedOutfitsGrid.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-outfit-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const action = btn.dataset.outfitAction;
+      const outfit = allOutfits.find((o) => o.id === id);
+      if (!outfit) return;
+
+      if (action === 'load') {
+        clearOutfit();
+        CATEGORIES.forEach((cat) => {
+          const itemId = outfit.items?.[cat];
+          if (itemId) {
+            const found = allItems.find((i) => i.id === itemId);
+            if (found) currentOutfit[cat] = found;
+          }
+        });
+        outfitNameInput.value = outfit.name;
+        renderOutfitSlots();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast(`Loaded "${outfit.name}"`);
+      }
+
+      if (action === 'delete') {
+        await dbDelete(OUTFITS_STORE, id);
+        allOutfits = allOutfits.filter((o) => o.id !== id);
+        renderSavedOutfits();
+        showToast(`Deleted "${outfit.name}"`);
+      }
+    });
+
+    /* -------------------- INIT APP -------------------- */
+
+    async function initApp() {
+      try {
+        db = await openDB();
+        allItems = await dbGetAll(ITEMS_STORE);
+        allOutfits = await dbGetAll(OUTFITS_STORE);
+
+        // Pre-load 5 SVG starter items on first visit
+        if (allItems.length === 0) {
+          const starters = getStarterItems();
+          for (const item of starters) {
+            await dbPut(ITEMS_STORE, item);
+          }
+          allItems = starters;
+        }
+
+        renderCategoryPills();
+        renderWardrobeGrid();
+        renderOutfitSlots();
+        renderSavedOutfits();
+      } catch (err) {
+        console.error('ClosetFlow IndexedDB error:', err);
+        showToast('Error opening local database.');
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
