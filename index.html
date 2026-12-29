@@ -1315,14 +1315,17 @@
     }
 
     initApp();
+  </script>
 
-    if ('serviceWorker' in navigator) {
+  <script>
+  if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/closet-flow/sw.js', {
         scope: '/closet-flow/'
       });
     });
   }
-  </script>
+</script>
+
 </body>
 </html>
